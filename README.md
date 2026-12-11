@@ -1,3 +1,5 @@
+<img width="1669" height="911" alt="Screenshot 2026-12-11 131135" src="https://github.com/user-attachments/assets/dae1e647-d9d9-427f-b268-436b340b40da" />
+
 # Local LLM Tree-View Split Chat
 
 로컬 LLM(Ollama, LM Studio) API와 연동하여, 답변 중 궁금한 텍스트를 드래그해 오른쪽으로 무한히 파생 질문 트리를 뻗어 나갈 수 있는 단일 HTML 기반 웹 채팅 UI입니다.
