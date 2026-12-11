@@ -990,15 +990,19 @@
 
       session.mainHistory = mainHistory;
       session.mainHtml = mainChat.innerHTML;
-      session.threads = threads.map(t => ({
-        id: t.id,
-        parentId: t.parentId,
-        depth: t.depth,
-        color: t.color,
-        selectedText: t.selectedText,
-        history: t.history,
-        cardMessagesHtml: t.cardEl ? t.cardEl.querySelector('.card-messages').innerHTML : ''
-      }));
+      session.threads = threads.map(t => {
+        const cardDom = document.getElementById(t.id) || t.cardEl;
+        const msgContainer = cardDom ? cardDom.querySelector('.card-messages') : null;
+        return {
+          id: t.id,
+          parentId: t.parentId,
+          depth: t.depth,
+          color: t.color,
+          selectedText: t.selectedText,
+          history: t.history,
+          cardMessagesHtml: msgContainer ? msgContainer.innerHTML : (t.savedMessagesHtml || '')
+        };
+      });
       session.updatedAt = Date.now();
 
       try {
@@ -1006,6 +1010,10 @@
       } catch (e) {}
       renderSessionList();
     }
+
+    window.addEventListener('beforeunload', () => {
+      saveCurrentSession();
+    });
 
     function startNewSession() {
       if (sessions.length > 0 && sessions[0].mainHistory.length === 0 && sessions[0].threads.length === 0) {
@@ -1067,7 +1075,7 @@
       card.style.borderLeftColor = savedT.color;
 
       let msgsHtml = savedT.cardMessagesHtml || '';
-      if (!msgsHtml) {
+      if (!msgsHtml && Array.isArray(savedT.history)) {
         savedT.history.forEach(m => {
           if (m.role === 'user') {
             msgsHtml += `<div class="card-q">${escapeHtml(m.content)}</div>`;
@@ -1097,9 +1105,10 @@
         depth: savedT.depth,
         color: savedT.color,
         selectedText: savedT.selectedText,
+        savedMessagesHtml: msgsHtml,
         highlightEl: null,
         cardEl: card,
-        history: JSON.parse(JSON.stringify(savedT.history))
+        history: JSON.parse(JSON.stringify(savedT.history || []))
       };
       threads.push(threadObj);
 
@@ -1374,8 +1383,8 @@
         });
         if (reply) {
           threadObj.history.push({ role: 'assistant', content: reply });
-          saveCurrentSession();
         }
+        saveCurrentSession();
       };
 
       followUpBtn.onclick = handleCardFollowUp;
@@ -1560,9 +1569,11 @@
             }
           }
         }
+        saveCurrentSession();
         return fullText;
       } catch (error) {
         targetElement.innerHTML = `<p>에러 발생: 로컬 LLM 서버를 확인하세요.<br>(${escapeHtml(error.message)})</p>`;
+        saveCurrentSession();
         return "";
       }
     }
@@ -1593,8 +1604,8 @@
       });
       if (reply) {
         mainHistory.push({ role: 'assistant', content: reply });
-        saveCurrentSession();
       }
+      saveCurrentSession();
     }
 
     document.getElementById('main-input').addEventListener('keydown', (e) => {
